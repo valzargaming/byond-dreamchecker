@@ -1,0 +1,46 @@
+name: BYOND DreamChecker
+description: Download and run the pinned SpacemanDMM dreamchecker in zero-diagnostics or baseline-ratchet mode.
+inputs:
+  environment:
+    description: Optional .dme filename (auto-detected from SpacemanDMM.toml or unique root *.dme when omitted).
+    required: false
+    default: ""
+  mode:
+    description: "Enforcement mode: zero or ratchet (defaults to ratchet when baseline is set, otherwise zero)."
+    required: false
+    default: ""
+  baseline:
+    description: Optional path to a baseline ratchet JSON file.
+    required: false
+    default: ""
+  max-errors:
+    description: Optional maximum allowed error-severity diagnostics in ratchet mode.
+    required: false
+    default: ""
+  output:
+    description: Directory for downloaded binary, log, and JSON receipt.
+    required: false
+    default: ".ci/lint"
+  root:
+    description: Repository root containing the .dme file.
+    required: false
+    default: "."
+runs:
+  using: composite
+  steps:
+    - name: Run pinned SpacemanDMM dreamchecker
+      shell: bash
+      env:
+        DC_ENVIRONMENT: ${{ inputs.environment }}
+        DC_MODE: ${{ inputs.mode }}
+        DC_BASELINE: ${{ inputs.baseline }}
+        DC_MAX_ERRORS: ${{ inputs.max-errors }}
+        DC_OUTPUT: ${{ inputs.output }}
+        DC_ROOT: ${{ inputs.root }}
+      run: |
+        args=(lint --output "$DC_OUTPUT" --root "$DC_ROOT")
+        if [ -n "$DC_ENVIRONMENT" ]; then args+=(--environment "$DC_ENVIRONMENT"); fi
+        if [ -n "$DC_MODE" ]; then args+=(--mode "$DC_MODE"); fi
+        if [ -n "$DC_BASELINE" ]; then args+=(--baseline "$DC_BASELINE"); fi
+        if [ -n "$DC_MAX_ERRORS" ]; then args+=(--max-errors "$DC_MAX_ERRORS"); fi
+        python3 -B "${{ github.action_path }}/dreamchecker_lint.py" "${args[@]}"
